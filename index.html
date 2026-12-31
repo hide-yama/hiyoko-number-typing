@@ -47,7 +47,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulatio
 @media(max-width:560px){.modes{grid-template-columns:1fr;gap:6px}.modes button{padding:7px 12px}.steps{gap:5px}.steps button{font-size:13px}.box{padding:14px}.box h2{font-size:21px}.res b{font-size:30px}#hud{gap:2px 14px;font-size:14px}#hud b{font-size:20px}.ov{padding:10px}}
 </style>
 <header class="in"><h1>ひよこ数字キー特訓</h1>
-<div class="tg"><button id="guide">指ガイド</button><button id="blind">キーの数字を隠す</button><button id="sound">音</button></div></header>
+<div class="tg"><button id="guide">指ガイド</button><button id="fname">実戦に指の名前</button><button id="blind">キーの数字を隠す</button><button id="sound">音</button></div></header>
 <main>
 <div id="stage"><canvas id="cv" aria-label="数字を持って降りてくるひよこと、数字キーの絵"></canvas>
 <div id="hud" hidden></div>
@@ -103,7 +103,7 @@ const STEPS=[['人さし指','4567'],['中指','3847'],['薬指','2938'],['小�
 const STEPS8=[['人さし・中指','3478'],['薬指・小指','1290'],['左手','1234'],['右手','7890'],['8キー全部','12347890']];
 const steps=()=>S.c8?STEPS8:STEPS,digs=()=>S.c8?DIG.filter(d=>d!=='5'&&d!=='6'):DIG;
 const rec=()=>S.c8?S.r8:S; /* 記録はコース別 */
-const fresh=()=>({k:{},runs:[],best:0,hi:0,pass:[],guide:true,blind:false,sound:true,c8:false,r8:{runs:[],best:0,hi:0,pass:[]}});
+const fresh=()=>({k:{},runs:[],best:0,hi:0,pass:[],guide:true,fname:true,blind:false,sound:true,c8:false,r8:{runs:[],best:0,hi:0,pass:[]}});
 let S=fresh();try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const K=d=>S.k[d]||(S.k[d]={h:0,m:0,t:0});
@@ -210,7 +210,7 @@ function panel(){
   $('best').textContent=rec().runs.length?`${S.c8?'5・6抜きコース':'全部の数字コース'}の自己ベスト ${rec().best}打／分。直近${rec().runs.length}回の打数です。`:'「実戦60秒」を遊ぶと、ここに伸びが並びます。';
   const r=Math.max(1,...rec().runs.map(x=>x[0]));$('runs').hidden=!rec().runs.length;$('runs').innerHTML=rec().runs.map(x=>`<div style="height:${Math.max(14,x[0]/r*100)}%">${x[0]}</div>`).join('');
   $('c8').setAttribute('aria-pressed',S.c8);$('c10').setAttribute('aria-pressed',!S.c8);
-  for(const i of['guide','blind','sound'])$(i).setAttribute('aria-pressed',S[i])}
+  for(const i of['guide','fname','blind','sound'])$(i).setAttribute('aria-pressed',S[i])}
 
 /* ---- 絵 ---- */
 const cv=$('cv'),c=cv.getContext('2d');let W=1,H=1,u=1,kh=1,ky=1,x0=0;
@@ -244,16 +244,23 @@ function board(e){
   const y2=ky+kh+8,h2=kh*.5;[...'QWERTYUIOP'].forEach((t,i)=>key(lx(i)+u*.5,y2,kw,h2,t,'#8a9aa1',0,0,h2*.5));
   const y3=y2+h2+7,H3=['A','S','D','F','G','H','J','K','L',';'],HF=[0,1,2,3,3,4,4,5,6,7];
   H3.forEach((t,i)=>{const X=lx(i)+u*.75,home=t==='F'||t==='J';key(X,y3,kw,h2,t,home?'#fff':'#5b6d75',0,home?FC[HF[i]]:0,h2*.55);if(home)rr(X-kw*.15,y3+h2-6,kw*.3,3,1,'#fff')});
-  const z=u<50?10:13,y4=y3+h2+14;[['小指',0,0],['薬指',1,1],['中指',2,2],['人さし指',3.5,3],['人さし指',5.5,4],['中指',7,5],['薬指',8,6],['小指',9,7]].forEach(([t,p,f])=>txt(t,lx(p)+u*.75,y4,z,FC[f]))}
-function plane(){const g=G.w,z=Math.min(W/11,64),k=calm?1:Math.min(1,(T-g.t)/.16);c.font=`800 ${z}px "M PLUS Rounded 1c",sans-serif`;
-  const cw=[...g.s].map(q=>c.measureText(q).width),tw=cw.reduce((a,b)=>a+b,0),bw=tw+z*.9,shake=T-(G.shake??-9)<.18&&!calm?Math.sin(T*90)*5:0;
-  const cx=W/2-z*.8-(1-k)*W*.25+shake,y=ky*.47+(calm?0:Math.sin(T*2)*4),L=cx-bw/2,R=cx+bw/2;
+  const z=u<50?10:13,y4=y3+h2+14;[['小指',0,0],['薬指',1,1],['中指',2,2],['左 人さし指',3.5,3],['右 人さし指',5.5,4],['中指',7,5],['薬指',8,6],['小指',9,7]].forEach(([t,p,f])=>txt(t,lx(p)+u*.75,y4,z,FC[f]))}
+const SN=['小指','薬指','中指','人差','人差','中指','薬指','小指'];
+function plane(){const g=G.w,A=S.fname,z=Math.min(W/11,64),k=calm?1:Math.min(1,(T-g.t)/.16);c.font=`800 ${z}px "M PLUS Rounded 1c",sans-serif`;
+  const cw=[...g.s].map(q=>c.measureText(q).width+(A&&/\d/.test(q)?z*.14:0)),tw=cw.reduce((a,b)=>a+b,0),bw=tw+z*.9,shake=T-(G.shake??-9)<.18&&!calm?Math.sin(T*90)*5:0;
+  const cx=W/2-z*.8-(1-k)*W*.25+shake,y=ky*.47+(A?z*.5:0)+(calm?0:Math.sin(T*2)*4),up=y-z*(A?1.4:.75),L=cx-bw/2,R=cx+bw/2;
   c.strokeStyle='#12303d';c.lineWidth=2;c.beginPath();c.moveTo(R,y-z*.5);c.lineTo(R+z*.5,y);c.lineTo(R,y+z*.5);c.stroke();
-  c.beginPath();c.moveTo(L-z*.35,y-z*.75);c.lineTo(R,y-z*.75);c.lineTo(R,y+z*.75);c.lineTo(L-z*.35,y+z*.75);c.lineTo(L,y);c.closePath();c.fillStyle='#fff';c.fill();
-  let x=cx-tw/2;[...g.s].forEach((q,i)=>{if(i===g.i){rr(x-2,y+z*.46,cw[i]+4,6,3,col(q))}txt(q,x,y,z,i<g.i?'#b6c5cb':i===g.i?col(q):/\d/.test(q)?'#12303d':'#8a9aa1','left');x+=cw[i]});
+  c.beginPath();c.moveTo(L-z*.35,up);c.lineTo(R,up);c.lineTo(R,y+z*.75);c.lineTo(L-z*.35,y+z*.75);c.lineTo(L,y);c.closePath();c.fillStyle='#fff';c.fill();
+  let x=cx-tw/2;[...g.s].forEach((q,i)=>{if(i===g.i){rr(x-2,y+z*.46,cw[i]+4,6,3,col(q))}const dg=/\d/.test(q),mx=x+cw[i]/2;txt(q,mx,y,z,i<g.i?'#b6c5cb':i===g.i?col(q):dg?'#12303d':'#8a9aa1');
+    if(A&&dg){const f=i<g.i?'#b6c5cb':col(q),lf=FI[q]<4,b=z*.36,by=y-z*1.1;txt(SN[FI[q]],mx,y-z*.72,Math.max(10,z*.27),f);
+      /* 左手は塗りつぶし、右手は白抜き */
+      rr(mx-b*.62,by-b/2,b*1.24,b,b*.3,f);if(!lf)rr(mx-b*.62+1.5,by-b/2+1.5,b*1.24-3,b-3,b*.24,'#fff');txt(lf?'左':'右',mx,by+.5,Math.max(9,z*.25),lf?'#fff':f)}
+    if(A&&i===g.i){const n=FN[FI[q]].replace('の',' '),h=Math.max(14,z*.32);c.font=`800 ${h}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif`;const w=c.measureText(n).width+h*1.2,py=up-h*1.15,bx=Math.max(w/2+6,mx);
+      c.beginPath();c.moveTo(mx-7,py+h*.7);c.lineTo(mx+7,py+h*.7);c.lineTo(mx,py+h*1.15);c.fillStyle=col(q);c.fill();rr(bx-w/2,py-h*.78,w,h*1.56,h*.78,col(q));txt(n,bx,py+1,h,'#fff')}
+    x+=cw[i]});
   const px=R+z*.95,s=z*.75;ell(px+s*.1,y,s*.95,s*.36,'#c2255c');c.beginPath();c.moveTo(px-s*.75,y);c.lineTo(px-s*1,y-s*.6);c.lineTo(px-s*.55,y-s*.6);c.lineTo(px-s*.3,y);c.fillStyle='#8f1a43';c.fill();
   chick(px+s*.2,y-s*.42,s*.62);ell(px+s*.1,y+s*.08,s*.9,s*.26,'#c2255c');rr(px-s*.35,y+s*.05,s*.95,s*.16,6,'#fff');c.globalAlpha=.7;ell(px+s*1.1,y,s*.07,calm?s*.5:s*.5*Math.abs(Math.sin(T*40))+2,'#12303d');c.globalAlpha=1;
-  txt(g.l,W/2,y-z*1.25,18,'#12303d');txt('次  '+G.n.s,W/2,y+z*1.45,Math.max(18,z*.42),'#12303d');
+  txt(g.l,W/2,A?up-Math.max(14,z*.32)*2.6:y-z*1.25,18,'#12303d');txt('次  '+G.n.s,W/2,y+z*1.45,Math.max(18,z*.42),'#12303d');
   if(!G.on)txt('最初の1打でスタート',W/2,y+z*2.3,18,'#12303d')}
 function frame(now){
   const n=now/1000,dt=Math.min(.05,n-(frame.p||n));frame.p=n;if(!G||run)T+=dt;else if($('pause').hidden)T+=dt;
@@ -283,10 +290,10 @@ addEventListener('blur',()=>halt());document.addEventListener('visibilitychange'
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)start('step',+b.dataset.i)};
 $('m-surv').onclick=()=>start('surv');$('m-real').onclick=()=>start('real');$('m-weak').onclick=()=>start('weak');
 $('resume').onclick=resume;$('quit').onclick=$('back').onclick=()=>{save();toMenu()};$('again').onclick=()=>start(G.mode,G.arg);
-for(const i of['guide','blind','sound'])$(i).onclick=()=>{S[i]=!S[i];save();panel();$(i).blur()};
+for(const i of['guide','fname','blind','sound'])$(i).onclick=()=>{S[i]=!S[i];save();panel();$(i).blur()};
 for(const[i,v]of[['c10',false],['c8',true]])$(i).onclick=()=>{S.c8=v;birds=[];save();panel()};
 let sure=0;$('clr').onclick=()=>{if(!sure){sure=1;$('clr').textContent='本当に消す？ もう一度押す';setTimeout(()=>{sure=0;$('clr').textContent='記録を消す'},3000);return}
-  const{guide,blind,sound,c8}=S;S={...fresh(),guide,blind,sound,c8};sure=0;$('clr').textContent='記録を消す';save();panel()};
+  const{guide,fname,blind,sound,c8}=S;S={...fresh(),guide,fname,blind,sound,c8};sure=0;$('clr').textContent='記録を消す';save();panel()};
 const ro=new ResizeObserver(size);ro.observe(cv);size();panel();requestAnimationFrame(frame);
 }
 </script></body></html>
